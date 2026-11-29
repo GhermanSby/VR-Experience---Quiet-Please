@@ -34,7 +34,7 @@ public class UniversalPopupZone : MonoBehaviour
 
         if (IsPlayer(other))
         {
-            if(customPopupAnchor != null)
+            if (customPopupAnchor != null)
             {
                 _hasTriggered = true;
                 PopupManager.Instance.SpawnAt(customPopupAnchor.position, customPopupAnchor.rotation, "Title", "Text of popup");
@@ -44,7 +44,7 @@ public class UniversalPopupZone : MonoBehaviour
                 _hasTriggered = true;
                 PopupManager.Instance.SpawnInFrontOfPlayer("I'm hungryyyy", "What did I eat for dinner?");
             }
-                
+
         }
     }
 

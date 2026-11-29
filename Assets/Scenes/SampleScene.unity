@@ -93,7 +93,7 @@ LightmapSettings:
     m_ExportTrainingData: 0
     m_TrainingDataDestination: TrainingData
     m_LightProbeSampleCountMultiplier: 4
-  m_LightingDataAsset: {fileID: 20201, guid: 0000000000000000f000000000000000, type: 0}
+  m_LightingDataAsset: {fileID: 112000000, guid: c7ed4c52063eec748bd8cffb7e9389c6, type: 2}
   m_LightingSettings: {fileID: 0}
 --- !u!196 &4
 NavMeshSettings:
@@ -3481,6 +3481,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8521434014575610854, guid: a08d490976f5b9d4197ed8235f1c6a20, type: 3}
+      propertyPath: spacingDirection
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8521434014575610854, guid: a08d490976f5b9d4197ed8235f1c6a20, type: 3}
       propertyPath: acceptedColors.Array.size
       value: 1
       objectReference: {fileID: 0}
@@ -4385,6 +4389,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8273441060692451529, guid: a08d490976f5b9d4197ed8235f1c6a20, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8521434014575610854, guid: a08d490976f5b9d4197ed8235f1c6a20, type: 3}
+      propertyPath: spacingDirection
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -9721,6 +9729,10 @@ PrefabInstance:
       propertyPath: _centerEyeCamera
       value: 
       objectReference: {fileID: 1424918320}
+    - target: {fileID: 504431858778884319, guid: 0a7d2469f24041c4284c66706f84c45e, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 2336446269904782542, guid: 0a7d2469f24041c4284c66706f84c45e, type: 3}
       propertyPath: _centerEyeCamera
       value: 
@@ -9777,6 +9789,10 @@ PrefabInstance:
       propertyPath: _playerOrigin
       value: 
       objectReference: {fileID: 2057523079}
+    - target: {fileID: 6172258413979823541, guid: 0a7d2469f24041c4284c66706f84c45e, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 6267690530596161800, guid: 0a7d2469f24041c4284c66706f84c45e, type: 3}
       propertyPath: _ovrCameraRig
       value: 
@@ -11296,30 +11312,30 @@ PrefabInstance:
     - target: {fileID: 5203984694136152709, guid: 127c9e51e440bca4db11766ee86b1821, type: 3}
       propertyPath: buttons.Array.data[0].icon
       value: 
-      objectReference: {fileID: 21300000, guid: 48a7558e1b1d167489d6dce15f69b23c, type: 3}
+      objectReference: {fileID: 21300000, guid: a488b56cfc9e56643b884a1f58f2a4ae, type: 3}
     - target: {fileID: 5203984694136152709, guid: 127c9e51e440bca4db11766ee86b1821, type: 3}
       propertyPath: buttons.Array.data[1].icon
       value: 
-      objectReference: {fileID: 21300000, guid: e5ee4a07cac68e74bada782abd493c0a, type: 3}
+      objectReference: {fileID: 21300000, guid: 57acae0e0182cd3418986ef6e73b874a, type: 3}
     - target: {fileID: 5203984694136152709, guid: 127c9e51e440bca4db11766ee86b1821, type: 3}
       propertyPath: buttons.Array.data[2].icon
       value: 
-      objectReference: {fileID: 21300000, guid: ae2fef5f6398dd24caa6e6bb247b3d5c, type: 3}
+      objectReference: {fileID: 21300000, guid: 9be854caf4ad28a4f995338b9e8e5399, type: 3}
     - target: {fileID: 5203984694136152709, guid: 127c9e51e440bca4db11766ee86b1821, type: 3}
       propertyPath: buttons.Array.data[3].icon
       value: 
-      objectReference: {fileID: 21300000, guid: 2784c9a967c725a4394af262f3bcea10, type: 3}
+      objectReference: {fileID: 21300000, guid: 3e764a359ec103a469b560c236cca339, type: 3}
     - target: {fileID: 5203984694136152709, guid: 127c9e51e440bca4db11766ee86b1821, type: 3}
       propertyPath: buttons.Array.data[0].action
-      value: 0
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 5203984694136152709, guid: 127c9e51e440bca4db11766ee86b1821, type: 3}
       propertyPath: buttons.Array.data[1].action
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5203984694136152709, guid: 127c9e51e440bca4db11766ee86b1821, type: 3}
       propertyPath: buttons.Array.data[2].action
-      value: 2
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5203984694136152709, guid: 127c9e51e440bca4db11766ee86b1821, type: 3}
       propertyPath: buttons.Array.data[3].action
@@ -11328,7 +11344,7 @@ PrefabInstance:
     - target: {fileID: 5203984694136152709, guid: 127c9e51e440bca4db11766ee86b1821, type: 3}
       propertyPath: buttons.Array.data[0].profile
       value: 
-      objectReference: {fileID: 11400000, guid: e9a5b03ddede97b4d8216b7215e66e56, type: 2}
+      objectReference: {fileID: 0}
     - target: {fileID: 5203984694136152709, guid: 127c9e51e440bca4db11766ee86b1821, type: 3}
       propertyPath: buttons.Array.data[1].profile
       value: 
@@ -11339,7 +11355,7 @@ PrefabInstance:
       objectReference: {fileID: 11400000, guid: ee79b16b92cf698409687021ca5abf66, type: 2}
     - target: {fileID: 5203984694136152709, guid: 127c9e51e440bca4db11766ee86b1821, type: 3}
       propertyPath: buttons.Array.data[3].buttonName
-      value: button3
+      value: button4
       objectReference: {fileID: 0}
     - target: {fileID: 5480596519487723959, guid: 127c9e51e440bca4db11766ee86b1821, type: 3}
       propertyPath: m_IsActive
@@ -16535,6 +16551,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8273441060692451529, guid: a08d490976f5b9d4197ed8235f1c6a20, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8521434014575610854, guid: a08d490976f5b9d4197ed8235f1c6a20, type: 3}
+      propertyPath: spacingDirection
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8521434014575610854, guid: a08d490976f5b9d4197ed8235f1c6a20, type: 3}
