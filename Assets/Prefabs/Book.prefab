@@ -114,8 +114,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.051627062, y: 0.20227242, z: 0.19192104}
-  m_Center: {x: 0.0014959155, y: 0.09114012, z: -0.0024251416}
+  m_Size: {x: 0.051627107, y: 0.20227247, z: 0.1919211}
+  m_Center: {x: 0.0014959117, y: 0.091140084, z: -0.0024252397}
 --- !u!54 &5730193771475626609
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -124,7 +124,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7068363555474105617}
   serializedVersion: 5
-  m_Mass: 1
+  m_Mass: 0.1
   m_LinearDamping: 0
   m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}

@@ -204,7 +204,7 @@ public class Book : MonoBehaviour
         isHeld = false;
         StopFlicker();
 
-        if (onTable || keepColorWhenHeld) ShowReal(); else ShowHeld();
+        ShowReal();
         Released?.Invoke(this);
     }
 
