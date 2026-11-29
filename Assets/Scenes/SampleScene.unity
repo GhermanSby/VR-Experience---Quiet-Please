@@ -4015,9 +4015,9 @@ MonoBehaviour:
   handMapping:
     rotationDampingFloor: 0.7
     rotationSpeedScale: 1.5
-    maxPositionOffset: 15
-    maxRotationOffset: 30
-    snapDistance: 10
+    maxPositionOffset: 0.4
+    maxRotationOffset: 45
+    snapDistance: 0.5
     moveCameraRigHandAnchors: 0
     fingertipTouchRadius: 0.012
     controllerTipForward: 0.02

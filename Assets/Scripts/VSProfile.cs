@@ -32,6 +32,11 @@ namespace QuietPlease
         [Tooltip("Damping ratio. Below 1 the hand overshoots (0.4 = ~5 cm after a fast reach, ~0.3 cm after a slow one); " +
                  "1 = lags but never overshoots. Below ~0.3 it starts to wobble and reads as a tremor.")]
         [Range(0f, 1f)] public float handDamping = 0.4f;    // < 1 overshoots; 1 = no overshoot
+        [Tooltip("Multiplies how far the virtual hand strays from the real one (both the lag and the overshoot), " +
+                 "without changing the timing or adding wobble. 1 = plain spring, 2 = twice as far. " +
+                 "Slow movements stay close to 1:1 because their offset is small to begin with. " +
+                 "Still capped by GameManager > Hand Mapping > Max Position / Rotation Offset.")]
+        [Range(1f, 4f)] public float handIntensity = 1f;     // exaggerates the spring's offset
 
         [Header("Grab")]
         public bool grabAnything = true;                    // VS1: books, pen, ball. VS2: books only
