@@ -184,6 +184,7 @@ MonoBehaviour:
   greenPreset: {r: 0.22, g: 0.65, b: 0.32, a: 1}
   bluePreset: {r: 0.18, g: 0.42, b: 0.82, a: 1}
   redPreset: {r: 0.82, g: 0.2, b: 0.2, a: 1}
+  keepColorWhenHeld: 0
   flickerOnGrab: 1
   flickerDuration: 0.6
   flickerInterval: 0.08

@@ -222,14 +222,14 @@ MonoBehaviour:
   - {fileID: -6689085348316944107}
   - {fileID: -4512222028550527270}
   customLoaderName: 
-  m_renderMode: 1
+  m_renderMode: 0
   m_latencyOptimization: 0
   m_autoColorSubmissionMode: 1
   m_colorSubmissionModes:
     m_List: 00000000i
   m_depthSubmissionMode: 0
   m_spacewarpMotionVectorTextureFormat: 0
-  m_optimizeBufferDiscards: 0
+  m_optimizeBufferDiscards: 1
   m_symmetricProjection: 0
   m_optimizeMultiviewRenderRegions: 0
   m_multiviewRenderRegionsOptimizationMode: 0
@@ -248,7 +248,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2b7365b139f7aec43b23d26b7a48b5a6, type: 3}
   m_Name: MetaQuestTouchPlusControllerProfile Android
   m_EditorClassIdentifier: Unity.XR.OpenXR::UnityEngine.XR.OpenXR.Features.Interactions.MetaQuestTouchPlusControllerProfile
-  m_enabled: 0
+  m_enabled: 1
   nameUi: Meta Quest Touch Plus Controller Profile
   version: 0.0.1
   featureIdInternal: com.unity.openxr.feature.input.metaquestplus
@@ -471,7 +471,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f647cc0545697264a9878224faada6d5, type: 3}
   m_Name: MetaQuestFeature Android
   m_EditorClassIdentifier: Unity.XR.OpenXR.Features.MetaQuestSupport::UnityEngine.XR.OpenXR.Features.MetaQuestSupport.MetaQuestFeature
-  m_enabled: 0
+  m_enabled: 1
   nameUi: Meta Quest Support
   version: 1.0.0
   featureIdInternal: com.unity.openxr.feature.metaquest
@@ -1454,56 +1454,56 @@ MonoBehaviour:
   m_Name: Standalone
   m_EditorClassIdentifier: Unity.XR.OpenXR::UnityEngine.XR.OpenXR.OpenXRSettings
   features:
-  - {fileID: 6169296266832400184}
-  - {fileID: -1910084625300358792}
-  - {fileID: -118199579305130835}
+  - {fileID: -3371213077770373166}
+  - {fileID: -4211081703324150128}
+  - {fileID: 2390095313798377032}
   - {fileID: 379054345969464817}
-  - {fileID: -4208493725766066125}
-  - {fileID: -3442135615256293922}
-  - {fileID: -6030843807561413068}
+  - {fileID: 2784203129782330520}
+  - {fileID: 7922485165995027471}
+  - {fileID: -590880018030179203}
+  - {fileID: 3843235983432597279}
+  - {fileID: 2346775177989949309}
+  - {fileID: 577995067790901710}
+  - {fileID: -3918417621118984779}
+  - {fileID: -5783415478385842175}
+  - {fileID: 9052369628731613270}
   - {fileID: -2746257043160318974}
-  - {fileID: 2460604075419006229}
-  - {fileID: -8775653707900041317}
+  - {fileID: -6030843807561413068}
+  - {fileID: -60337515264017126}
+  - {fileID: 2165933334754182172}
+  - {fileID: 5083694571531429597}
+  - {fileID: -3442135615256293922}
+  - {fileID: -4098679667573576573}
+  - {fileID: -6909538819792794990}
+  - {fileID: -6539708859736057637}
+  - {fileID: 6337394509222194874}
+  - {fileID: -5472100509066821924}
   - {fileID: 4554931358975515902}
   - {fileID: 3593538741344812045}
-  - {fileID: -6539708859736057637}
-  - {fileID: 1959345827351305981}
-  - {fileID: -5472100509066821924}
-  - {fileID: 6337394509222194874}
-  - {fileID: -3371213077770373166}
-  - {fileID: 4440309673663516144}
-  - {fileID: -294833749341034284}
   - {fileID: 7553121155962569635}
+  - {fileID: -118199579305130835}
+  - {fileID: 1959345827351305981}
   - {fileID: 3228260539921412959}
-  - {fileID: 3843235983432597279}
+  - {fileID: 4440309673663516144}
+  - {fileID: 2460604075419006229}
+  - {fileID: -8775653707900041317}
+  - {fileID: -294833749341034284}
   - {fileID: 969297921229004735}
   - {fileID: 2012587956736825057}
-  - {fileID: 7922485165995027471}
   - {fileID: -839402852144798394}
   - {fileID: -6651888729051713779}
-  - {fileID: -273380717621409078}
-  - {fileID: -590880018030179203}
-  - {fileID: -5783415478385842175}
-  - {fileID: 5894745242371451862}
-  - {fileID: 9052369628731613270}
-  - {fileID: 577995067790901710}
-  - {fileID: 2341871849975310688}
-  - {fileID: 2390095313798377032}
-  - {fileID: -6909538819792794990}
-  - {fileID: 7332650052184958274}
-  - {fileID: 2346775177989949309}
-  - {fileID: 2165933334754182172}
-  - {fileID: -4098679667573576573}
   - {fileID: 4704260070957862925}
-  - {fileID: -2456966527092336601}
-  - {fileID: 2784203129782330520}
-  - {fileID: -3918417621118984779}
-  - {fileID: -60337515264017126}
-  - {fileID: 5083694571531429597}
+  - {fileID: 2341871849975310688}
+  - {fileID: -1910084625300358792}
+  - {fileID: 7332650052184958274}
+  - {fileID: -273380717621409078}
   - {fileID: -1302538232200602686}
-  - {fileID: -4211081703324150128}
+  - {fileID: 6169296266832400184}
+  - {fileID: -2456966527092336601}
+  - {fileID: 5894745242371451862}
+  - {fileID: -4208493725766066125}
   customLoaderName: 
-  m_renderMode: 1
+  m_renderMode: 0
   m_latencyOptimization: 0
   m_autoColorSubmissionMode: 1
   m_colorSubmissionModes:
@@ -2296,7 +2296,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c4b862ee14fb479fbfe5fffe655d3ed3, type: 3}
   m_Name: MetaQuestTouchProControllerProfile Android
   m_EditorClassIdentifier: Unity.XR.OpenXR::UnityEngine.XR.OpenXR.Features.Interactions.MetaQuestTouchProControllerProfile
-  m_enabled: 0
+  m_enabled: 1
   nameUi: Meta Quest Touch Pro Controller Profile
   version: 0.0.1
   featureIdInternal: com.unity.openxr.feature.input.metaquestpro
