@@ -182,6 +182,7 @@ namespace QuietPlease
     // The camera is never touched: the viewpoint stays 1:1 in both VSs.
     //
     // Spring: x'' = w^2 * (real - x) - 2 * zeta * w * x'   with  w = sqrt(handStiffness), zeta = handDamping.
+    // virtual = real + handIntensity * (x - real): the intensity scales the offset, not the timing.
     // It runs in tracking space, so moving the player rig (thumbstick, snap turn, the reset to the start
     // point) never shakes the hands.
 
@@ -195,10 +196,10 @@ namespace QuietPlease
         [Min(0.1f)] public float rotationSpeedScale = 1.5f;
 
         [Tooltip("The virtual hand never gets further than this from the real hand (metres). 0 = no limit.")]
-        [Min(0f)] public float maxPositionOffset = 0.25f;
+        [Min(0f)] public float maxPositionOffset = 0.4f;
 
         [Tooltip("The virtual hand never turns further than this from the real hand (degrees). 0 = no limit.")]
-        [Min(0f)] public float maxRotationOffset = 30f;
+        [Min(0f)] public float maxRotationOffset = 45f;
 
         [Tooltip("If the real hand jumps further than this in one frame (recentring, tracking glitch), " +
                  "the virtual hand snaps to it instead of flying across the room (metres).")]
@@ -319,12 +320,15 @@ namespace QuietPlease
 
             float omega = Mathf.Sqrt(Mathf.Max(1f, profile.handStiffness));
             float zeta = Mathf.Max(0f, profile.handDamping);
+            float gain = Mathf.Max(1f, profile.handIntensity);
             spring.omega = omega;
             spring.zeta = zeta;
             spring.rotationOmega = omega * rotationSpeedScale;
             spring.rotationZeta = Mathf.Max(zeta, rotationDampingFloor);
-            spring.maxPositionOffset = maxPositionOffset;
-            spring.maxRotationOffset = maxRotationOffset;
+            spring.gain = gain;
+            // The spring is clamped before the gain, so the hand you see stays within the max offsets.
+            spring.maxPositionOffset = maxPositionOffset / gain;
+            spring.maxRotationOffset = maxRotationOffset / gain;
         }
 
         // ---- for other scripts --------------------------------------------------------------
@@ -569,12 +573,22 @@ namespace QuietPlease
                 lastStepFrame = frame;
                 lastStepTime = now;
                 lastRawPosition = raw.position;
-                OffsetPosition = spring.Position - raw.position;
-                OffsetRotation = spring.Rotation * Quaternion.Inverse(raw.rotation);
+                float gain = settings.gain > 0f ? settings.gain : 1f;
+                OffsetPosition = (spring.Position - raw.position) * gain;
+                OffsetRotation = ScaleRotation(spring.Rotation * Quaternion.Inverse(raw.rotation), gain);
             }
 
             LastActiveFrame = frame;
             return Apply(raw, raw);
+        }
+
+        // The same rotation about the same axis, but 'gain' times the angle (short way round).
+        static Quaternion ScaleRotation(Quaternion rotation, float gain)
+        {
+            if (gain == 1f) return rotation;
+            rotation.ToAngleAxis(out float angle, out Vector3 axis);
+            if (angle > 180f) angle -= 360f;
+            return Quaternion.AngleAxis(angle * gain, axis);
         }
 
         // Moves a pose rigidly attached to the real hand (the hand root itself, the pointer pose, an
@@ -593,8 +607,9 @@ namespace QuietPlease
         public float zeta;                // position: damping ratio (< 1 overshoots)
         public float rotationOmega;       // rotation: natural frequency (rad/s)
         public float rotationZeta;        // rotation: damping ratio
-        public float maxPositionOffset;   // metres (0 = no limit)
-        public float maxRotationOffset;   // degrees (0 = no limit)
+        public float gain;                // offset multiplier applied to the result (VSProfile.handIntensity)
+        public float maxPositionOffset;   // metres, before the gain (0 = no limit)
+        public float maxRotationOffset;   // degrees, before the gain (0 = no limit)
     }
 
     // A damped spring that chases a target pose (position + rotation). Integrated in small fixed
