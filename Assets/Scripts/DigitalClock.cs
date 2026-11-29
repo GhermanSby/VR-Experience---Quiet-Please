@@ -1,6 +1,8 @@
+using System;
 using QuietPlease;
 using TMPro;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 public enum ClockMode
 {
@@ -11,6 +13,11 @@ public enum ClockMode
 // With a GameManager in the scene the mode follows the active VS Profile (racingClock),
 // and every VS switch restarts the clock at the start time, because a switch restarts the run.
 // Without a GameManager the Mode set in the Inspector is used.
+//
+// Time limit: the run is lost when the time this clock SHOWS reaches start time + Time Limit Minutes.
+// It is clock time, not real time: in VS1 the clock races, so the deadline comes sooner unless the
+// player fidgets. The clock then stops at the deadline and tells the GameManager (NotifyTimeUp).
+// It also stops when the run ends the other way (all books shelved), showing the finishing time.
 public class DigitalClock : VSBehaviour
 {
     [Header("References")]
@@ -23,6 +30,11 @@ public class DigitalClock : VSBehaviour
     [SerializeField] private int startHour = 14;
     [SerializeField] private int startMinute = 0;
     [SerializeField] private bool showSeconds = true;
+
+    [Header("Time limit")]
+    [Tooltip("Clock minutes after the start time when the run is over (game over). Measured on this " +
+             "clock, so in VS1 it runs out faster while the clock races. 0 = no time limit.")]
+    [SerializeField, Min(0f)] private float timeLimitMinutes = 10f;
 
     [Header("Drift")]
     [Tooltip("Slowest possible speed (1 = real time)")]
@@ -51,12 +63,21 @@ public class DigitalClock : VSBehaviour
     private float targetSpeed = 1f;
     private float nextSpeedChangeTime;
     private int lastShownWholeSecond = -1;
+    private bool stopped;
 
-    
     public ClockMode Mode => mode;
     public float CurrentSpeed => currentSpeed;
     public bool IsFast => currentSpeed > 1f + normalTolerance;
     public void SetMode(ClockMode newMode) => mode = newMode;
+
+    public bool HasTimeLimit => timeLimitMinutes > 0f;
+    public bool IsTimeUp { get; private set; }
+    public float RemainingClockSeconds => HasTimeLimit ? Mathf.Max(0f, DeadlineSeconds - shownSeconds) : float.PositiveInfinity;
+    public string DeadlineText => HasTimeLimit ? FormatTime(DeadlineSeconds, false) : "";   // e.g. "12:10"
+    public event Action TimeUp;
+
+    private float StartSeconds => startHour * 3600f + startMinute * 60f;
+    private float DeadlineSeconds => StartSeconds + timeLimitMinutes * 60f;
 
     private void Start() => ResetTime();
 
@@ -69,15 +90,35 @@ public class DigitalClock : VSBehaviour
     // Back to the start time at real speed, so VS2 does not inherit VS1's drifted time.
     private void ResetTime()
     {
-        realSeconds = shownSeconds = startHour * 3600f + startMinute * 60f;
+        realSeconds = shownSeconds = StartSeconds;
         currentSpeed = targetSpeed = 1f;
         nextSpeedChangeTime = 0f;
+        IsTimeUp = false;
+        stopped = false;
         UpdateText(true);
         UpdateColor();
     }
 
+    // Freezes the clock until the next run: at the deadline, or at the moment the last book was shelved.
+    private void Stop()
+    {
+        stopped = true;
+        currentSpeed = targetSpeed = 1f;   // IsFast off, so the room audio drops the racing tick
+        UpdateColor();
+        UpdateText(true);
+    }
+
     private void Update()
     {
+        if (stopped) return;
+
+        GameManager gm = GameManager.Instance;
+        if (gm != null && gm.Current != null && !gm.IsPlaying)
+        {
+            Stop();   // the run ended another way (all books shelved)
+            return;
+        }
+
         float dt = Time.deltaTime;
         realSeconds += dt;
 
@@ -110,6 +151,17 @@ public class DigitalClock : VSBehaviour
             shownSeconds += Mathf.Clamp(diff, -maxStep, maxStep);
         }
 
+        if (HasTimeLimit && shownSeconds >= DeadlineSeconds)
+        {
+            shownSeconds = DeadlineSeconds;   // show exactly the deadline, even if it raced past it this frame
+            IsTimeUp = true;
+            Stop();
+            Debug.Log($"[DigitalClock] Time is up: the clock reached {DeadlineText}.");
+            TimeUp?.Invoke();
+            if (gm != null) gm.NotifyTimeUp();
+            return;
+        }
+
         UpdateColor();
         UpdateText(false);
     }
@@ -121,12 +173,17 @@ public class DigitalClock : VSBehaviour
         if (!force && total == lastShownWholeSecond) return;
         lastShownWholeSecond = total;
 
+        display.text = FormatTime(shownSeconds, showSeconds);
+    }
+
+    private static string FormatTime(float seconds, bool withSeconds)
+    {
+        int total = Mathf.FloorToInt(seconds);
         total = ((total % 86400) + 86400) % 86400;
         int h = total / 3600;
         int m = (total % 3600) / 60;
         int s = total % 60;
-
-        display.text = showSeconds ? $"{h:00}:{m:00}:{s:00}" : $"{h:00}:{m:00}";
+        return withSeconds ? $"{h:00}:{m:00}:{s:00}" : $"{h:00}:{m:00}";
     }
 
     private void UpdateColor()
