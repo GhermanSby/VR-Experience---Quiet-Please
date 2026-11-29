@@ -1,9 +1,10 @@
+using QuietPlease;
 using UnityEngine;
 using TMPro;
 
 public class PopupCard : MonoBehaviour
 {
-    [Header("3D Text References")]
+    [Header("Sticky Note Text References")]
     [SerializeField] private TMP_Text titleText;
     [SerializeField] private TMP_Text messageText;
 
@@ -28,7 +29,7 @@ public class PopupCard : MonoBehaviour
     }
 
     /// <summary>
-    /// Self-destruct function called by the touch button.
+    /// Self-destruct function called by the touch button / collider.
     /// </summary>
     public void Close() => CloseInternal(true);
 
@@ -44,7 +45,6 @@ public class PopupCard : MonoBehaviour
 
         if (playSound && closeSound != null)
         {
-            // Plays sound at point so it finishes even though the object is destroyed
             AudioSource.PlayClipAtPoint(closeSound, transform.position);
         }
 

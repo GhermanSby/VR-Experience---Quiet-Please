@@ -1,4 +1,5 @@
 using UnityEngine;
+using QuietPlease;
 
 [RequireComponent(typeof(Collider))]
 public class UniversalPopupZone : MonoBehaviour
@@ -34,17 +35,17 @@ public class UniversalPopupZone : MonoBehaviour
 
         if (IsPlayer(other))
         {
-            if (customPopupAnchor != null)
-            {
-                _hasTriggered = true;
-                PopupManager.Instance.SpawnAt(customPopupAnchor.position, customPopupAnchor.rotation, "Title", "Text of popup");
-            }
-            else
-            {
-                _hasTriggered = true;
-                PopupManager.Instance.SpawnInFrontOfPlayer("I'm hungryyyy", "What did I eat for dinner?");
-            }
+            _hasTriggered = true;
 
+            PopupSettings settings = PopupSettings.Current;
+            PopupSettings.Thought thought = settings != null ? settings.RandomThought() : null;
+            string title = thought != null ? settings.TitleFor(thought) : "Reminder";
+            string msg = thought != null ? thought.message : "Wait… what was the task again?";
+
+            if (customPopupAnchor != null)
+                PopupManager.Instance.SpawnAt(customPopupAnchor.position, customPopupAnchor.rotation, title, msg);
+            else
+                PopupManager.Instance.SpawnInFrontOfPlayer(title, msg);
         }
     }
 

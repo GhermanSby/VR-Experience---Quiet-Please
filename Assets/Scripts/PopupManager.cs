@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using QuietPlease;
 using UnityEngine;
+using QuietPlease;
 
 public class PopupManager : MonoBehaviour
 {
@@ -165,6 +166,20 @@ public class PopupManager : MonoBehaviour
         Quaternion spawnRot = Quaternion.LookRotation(forwardFlat) * Quaternion.Euler(15f, 0, 0);
 
         return SpawnAt(spawnPos, spawnRot, title, message, onClosed);
+    }
+
+    public PopupCard SpawnRandomInFrontOfPlayer(System.Action onClosed = null)
+    {
+        PopupSettings settings = PopupSettings.Current;
+        PopupSettings.Thought thought = settings != null ? settings.RandomThought() : null;
+
+        if (thought != null)
+        {
+            return SpawnInFrontOfPlayer(settings.TitleFor(thought), thought.message, onClosed);
+        }
+
+        Debug.LogWarning("[PopupManager] PopupSettings.asset not found in a Resources folder, or thoughts array is empty!");
+        return SpawnInFrontOfPlayer("Reminder", "Wait… what was the task again?", onClosed);
     }
 
     public void UnregisterPopup(PopupCard card)

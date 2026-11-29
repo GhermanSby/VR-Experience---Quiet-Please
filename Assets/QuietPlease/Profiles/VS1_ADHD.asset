@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e07a380fb865d7447bc06d43d8c77e0d, type: 3}
   m_Name: VS1_ADHD
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   type: 0
   displayName: "VS1 \xB7 Managing"
   ambientVolume: 1
@@ -31,6 +31,6 @@ MonoBehaviour:
   fidgetRestoresTime: 1
   popUps: 1
   popUpInterval: {x: 15, y: 30}
-  maxPopUps: 2
-  shelveInterruptChance: 0.5
+  maxPopUps: 5
+  shelveInterruptChance: 0.7
   highlightMatchingShelf: 0

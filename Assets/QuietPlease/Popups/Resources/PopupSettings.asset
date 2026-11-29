@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 42c687fca486fe440973c2e1fec00834, type: 3}
+  m_Name: PopupSettings
+  m_EditorClassIdentifier: Assembly-CSharp::QuietPlease.PopupSettings
+  style: 2
+  thoughts:
+  - fileName: hungry_dinner.exe
+    title: Dinner?
+    message: What should I eat for dinner today?
+  - fileName: reminder.exe
+    title: Reminder
+    message: "Wait\u2026 what was the task again?"
+  - fileName: which_colour.exe
+    title: Which colour?
+    message: Hold on, which colour was this book?
+  - fileName: clock_loud.exe
+    title: That clock
+    message: Is that clock getting louder, or is it just me?
+  - fileName: door_check.exe
+    title: The door
+    message: Did I lock the door this morning?
+  - fileName: unread.exe
+    title: Unread message
+    message: I still haven't replied to that message from three days ago.
+  - fileName: deadline.exe
+    title: Deadline?
+    message: "Is the essay due Friday\u2026 or was it today?"
+  - fileName: how_long.exe
+    title: Time check
+    message: How long have I been standing here?
+  - fileName: phone_buzz.exe
+    title: Phone?
+    message: Was that my phone? I'll just check. One second.
+  - fileName: paper_facts.exe
+    title: Random thought
+    message: How do they even make paper? I need to look that up. Now.
+  - fileName: reorganize.exe
+    title: New idea
+    message: What if I sorted these by size instead?
+  - fileName: new_hobby.exe
+    title: New hobby
+    message: 'New plan: learn the guitar. Starting tonight.'
+  - fileName: laundry.exe
+    title: Laundry
+    message: The laundry is still in the machine. Since yesterday.
+  - fileName: dentist.exe
+    title: Dentist
+    message: I said I'd book the dentist. Did I book the dentist?
+  - fileName: song_loop.exe
+    title: Song stuck
+    message: That song from this morning is stuck in my head again.
+  - fileName: replay.exe
+    title: Yesterday
+    message: Was I weird in that conversation yesterday?
