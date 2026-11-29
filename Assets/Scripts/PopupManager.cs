@@ -38,13 +38,14 @@ public class PopupManager : MonoBehaviour
 
     public bool CanSpawn => AllowedByVS && activePopups.Count < maxOpenPopups && Time.time >= nextAllowedTime;
 
-    // Pop-ups exist only in a VS whose profile has them (VS1). Without a GameManager they are always allowed.
+    // Pop-ups exist only in a VS whose profile has them (VS1), and only while the run is being played
+    // (not after game over). Without a GameManager they are always allowed.
     private static bool AllowedByVS
     {
         get
         {
             GameManager gm = GameManager.Instance;
-            return gm == null || gm.Current == null || gm.Current.popUps;
+            return gm == null || gm.Current == null || (gm.Current.popUps && gm.IsPlaying);
         }
     }
 
@@ -53,17 +54,26 @@ public class PopupManager : MonoBehaviour
     private void OnEnable()
     {
         subscribedTo = GameManager.Instance;
-        if (subscribedTo != null) subscribedTo.VSChanged += HandleVSChanged;
+        if (subscribedTo == null) return;
+        subscribedTo.VSChanged += HandleVSChanged;
+        subscribedTo.RunFinished += HandleRunFinished;
     }
 
     private void OnDisable()
     {
-        if (subscribedTo != null) subscribedTo.VSChanged -= HandleVSChanged;
+        if (subscribedTo != null)
+        {
+            subscribedTo.VSChanged -= HandleVSChanged;
+            subscribedTo.RunFinished -= HandleRunFinished;
+        }
         subscribedTo = null;
     }
 
     // A VS switch restarts the run, so nothing from the previous run may stay floating in the room.
     private void HandleVSChanged(VSProfile profile) => CloseAll();
+
+    // Game over: clear the view for the end message.
+    private void HandleRunFinished(VSProfile profile, RunOutcome outcome, float seconds) => CloseAll();
 
     /// <summary>
     /// Removes every open popup silently and clears the cooldown.

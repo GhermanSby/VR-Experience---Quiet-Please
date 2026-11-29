@@ -198,12 +198,17 @@ public class TaskManager : MonoBehaviour
 
     /// <summary>
     /// Called by Shelf when a book reaches the shelf it belongs on, BEFORE it is accepted.
-    /// Returns false when the attempt is blocked: a pop-up is open (the task is paused until it is
-    /// closed), or the active VS interrupts this attempt (VS1 can open a pop-up right now).
+    /// Returns false when the attempt is blocked: the run is over (time ran out), a pop-up is open
+    /// (the task is paused until it is closed), or the active VS interrupts this attempt (VS1 can open
+    /// a pop-up right now).
     /// </summary>
     public bool CanShelve(Book book, Shelf shelf)
     {
-        GameManager.Instance?.MarkTaskActivity();   // trying counts as working on the task
+        GameManager gm = GameManager.Instance;
+        if (gm != null && gm.Current != null && !gm.IsPlaying)
+            return false;   // game over: nothing more can be shelved until the next run
+
+        gm?.MarkTaskActivity();   // trying counts as working on the task
 
         if (PopupManager.Instance != null && PopupManager.Instance.HasActivePopups)
             return false;

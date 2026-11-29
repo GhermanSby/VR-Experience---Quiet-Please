@@ -6,6 +6,13 @@
 // VSChanged, picks its VS1 or VS2 implementation, and reports back with
 // MarkTaskActivity() and NotifyTaskCompleted().
 //
+// A run ends (game over) in one of two ways, and RunFinished reports which:
+//   Completed - every book is on its shelf            (TaskManager  -> NotifyTaskCompleted)
+//   TimeUp    - the desk CLOCK reached its deadline   (DigitalClock -> NotifyTimeUp)
+// The deadline is on the clock, not in real time: in VS1 the clock races, so time runs out sooner.
+// After the end nothing can be shelved, no pop-ups appear and the clock stops; GameOverScreen shows
+// the message. The player moves on with the wrist watch (StartVS: restart, switch VS).
+//
 // It also runs the HAND MAPPING of the active VS (controller / hand pose -> virtual hands):
 // VS1 = overshoot + inertia, VS2 = 1:1. See the HandMapping class at the bottom of this file.
 
@@ -19,6 +26,7 @@ namespace QuietPlease
 {
     public enum Phase { Intro, Playing, Between, Finished }
     public enum Attention { Focused, Drifting }
+    public enum RunOutcome { None, Completed, TimeUp }
 
     [DefaultExecutionOrder(-100)] // runs before the VS-aware objects
     public class GameManager : MonoBehaviour
@@ -43,12 +51,14 @@ namespace QuietPlease
         public Attention Attention { get; private set; } = Attention.Focused;
         public bool PausedByPopUp => openPopUps > 0;
         public float RunTime { get; private set; }
+        public RunOutcome Outcome { get; private set; } = RunOutcome.None;   // how the last run ended
+        public bool IsPlaying => Phase == Phase.Playing;
 
         // Events other scripts listen to
         public event Action<VSProfile> VSChanged;
         public event Action<Attention> AttentionChanged;
         public event Action Fidgeted;
-        public event Action<VSProfile, float> RunFinished; // profile, seconds
+        public event Action<VSProfile, RunOutcome, float> RunFinished; // profile, how it ended, run seconds
         public event Action<Book> BookPickedUp;
         public event Action<Book> BookReleased;
 
@@ -64,8 +74,17 @@ namespace QuietPlease
 
         void Start()
         {
+            EnsureGameOverScreen();
             StartVS(vs1);
             StartCoroutine(InstallHandMappingNextFrame());
+        }
+
+        // The end-of-run message. To edit its texts in the Inspector, add a GameOverScreen to any object
+        // in the scene; if there is none, a default one is added here.
+        void EnsureGameOverScreen()
+        {
+            if (FindAnyObjectByType<GameOverScreen>(FindObjectsInactive.Include) == null)
+                gameObject.AddComponent<GameOverScreen>();
         }
 
         IEnumerator InstallHandMappingNextFrame()
@@ -98,10 +117,11 @@ namespace QuietPlease
 
         // Also the entry point for the wristwatch: call StartVS(vs1) or StartVS(vs2) to switch.
         // A switch always RESTARTS the run in the chosen VS (also when it is the VS already active):
-        //   GameManager  - run time 0, pop-up pause cleared, attention focused
+        //   GameManager  - run time 0, pop-up pause cleared, attention focused, outcome cleared
         //   TaskManager  - books back on the table, shelves empty, VS1 or VS2 task mode
         //   PopupManager - every open pop-up removed
-        //   DigitalClock - back to the start time, racing (VS1) or real time (VS2)
+        //   DigitalClock - back to the start time and running again, racing (VS1) or real time (VS2)
+        //   GameOverScreen - the end message is hidden
         //   HandMapping  - virtual hands snap back onto the real ones, then overshoot (VS1) or stay 1:1 (VS2)
         public void StartVS(VSProfile profile)
         {
@@ -113,6 +133,7 @@ namespace QuietPlease
 
             Current = profile;
             RunTime = 0f; openPopUps = 0;
+            Outcome = RunOutcome.None;
             handMapping.ApplyProfile(profile);
             if (playerRig && playerStart) playerRig.SetPositionAndRotation(playerStart.position, playerStart.rotation);
             lastTaskActivity = Time.time;
@@ -122,23 +143,29 @@ namespace QuietPlease
             Debug.Log($"[GameManager] Started {Current.displayName}");
         }
 
-        void FinishRun()
+        // Game over: the run stops (run time, attention, shelving, pop-ups, clock) until StartVS is called again.
+        void FinishRun(RunOutcome outcome)
         {
+            Outcome = outcome;
             Phase = Current == vs1 ? Phase.Between : Phase.Finished;
-            RunFinished?.Invoke(Current, RunTime);
-            Debug.Log($"[GameManager] Finished {Current.displayName} in {RunTime:0.0} s");
+            SetAttention(Attention.Focused);
+            RunFinished?.Invoke(Current, outcome, RunTime);   // PopupManager closes its pop-ups, GameOverScreen shows the message
+            Debug.Log($"[GameManager] {Current.displayName} ended ({outcome}) after {RunTime:0.0} s");
         }
 
         // Call this from a "Continue" button or after a short pause between the runs
         public void StartNextVS() { if (Phase == Phase.Between) StartVS(vs2); }
 
-        // ---- reports from the task -------------------------------------------------
+        // ---- reports from the task and the clock -----------------------------------
 
         // TaskManager calls this whenever the player works on the task (grabs or shelves a book)
         public void MarkTaskActivity() => lastTaskActivity = Time.time;
 
         // TaskManager calls this when the last book is on its shelf
-        public void NotifyTaskCompleted() { if (Phase == Phase.Playing) FinishRun(); }
+        public void NotifyTaskCompleted() { if (Phase == Phase.Playing) FinishRun(RunOutcome.Completed); }
+
+        // DigitalClock calls this when the time it SHOWS reaches its deadline
+        public void NotifyTimeUp() { if (Phase == Phase.Playing) FinishRun(RunOutcome.TimeUp); }
 
         // ---- attention, fidget, pop-ups -------------------------------------------
 
