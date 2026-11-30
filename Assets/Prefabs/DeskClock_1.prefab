@@ -107,7 +107,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 12:00:00
+  m_text: 10:00
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -196,9 +196,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DigitalClock
   display: {fileID: 2341938894552551193}
   mode: 1
-  startHour: 12
-  startMinute: 0
-  showSeconds: 1
   minSpeed: 0.2
   maxSpeed: 30
   speedChangeInterval: {x: 3, y: 8}

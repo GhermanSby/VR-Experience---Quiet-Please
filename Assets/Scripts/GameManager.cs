@@ -8,8 +8,8 @@
 //
 // A run ends (game over) in one of two ways, and RunFinished reports which:
 //   Completed - every book is on its shelf            (TaskManager  -> NotifyTaskCompleted)
-//   TimeUp    - the desk CLOCK reached its deadline   (DigitalClock -> NotifyTimeUp)
-// The deadline is on the clock, not in real time: in VS1 the clock races, so time runs out sooner.
+//   TimeUp    - the desk CLOCK counted down to 00:00  (DigitalClock -> NotifyTimeUp)
+// The countdown runs on clock time, not real time: in VS1 the clock races, so time runs out sooner.
 // After the end nothing can be shelved, no pop-ups appear and the clock stops; GameOverScreen shows
 // the message. The player moves on with the wrist watch (StartVS: restart, switch VS).
 //
@@ -120,7 +120,7 @@ namespace QuietPlease
         //   GameManager  - run time 0, pop-up pause cleared, attention focused, outcome cleared
         //   TaskManager  - books back on the table, shelves empty, VS1 or VS2 task mode
         //   PopupManager - every open pop-up removed
-        //   DigitalClock - back to the start time and running again, racing (VS1) or real time (VS2)
+        //   DigitalClock - countdown back to the full time (10:00) and running again, racing (VS1) or real time (VS2)
         //   GameOverScreen - the end message is hidden
         //   HandMapping  - virtual hands snap back onto the real ones, then overshoot (VS1) or stay 1:1 (VS2)
         public void StartVS(VSProfile profile)
@@ -164,7 +164,7 @@ namespace QuietPlease
         // TaskManager calls this when the last book is on its shelf
         public void NotifyTaskCompleted() { if (Phase == Phase.Playing) FinishRun(RunOutcome.Completed); }
 
-        // DigitalClock calls this when the time it SHOWS reaches its deadline
+        // DigitalClock calls this when the countdown it SHOWS reaches 00:00
         public void NotifyTimeUp() { if (Phase == Phase.Playing) FinishRun(RunOutcome.TimeUp); }
 
         // ---- attention, fidget, pop-ups -------------------------------------------

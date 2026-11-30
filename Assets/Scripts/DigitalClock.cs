@@ -10,14 +10,17 @@ public enum ClockMode
     DriftUnlessFidgeting   // "crazy", but normal while fidgeting (VS1)
 }
 
+// The desk clock is the run's countdown timer: it starts at Time Limit Minutes (e.g. 10:00) and counts
+// down to 00:00. At 00:00 the run is lost: the timer stops and tells the GameManager (NotifyTimeUp).
+// It also stops when the run ends the other way (all books shelved), showing the time that was left.
+//
 // With a GameManager in the scene the mode follows the active VS Profile (racingClock),
-// and every VS switch restarts the clock at the start time, because a switch restarts the run.
+// and every VS switch restarts the countdown, because a switch restarts the run.
 // Without a GameManager the Mode set in the Inspector is used.
 //
-// Time limit: the run is lost when the time this clock SHOWS reaches start time + Time Limit Minutes.
-// It is clock time, not real time: in VS1 the clock races, so the deadline comes sooner unless the
-// player fidgets. The clock then stops at the deadline and tells the GameManager (NotifyTimeUp).
-// It also stops when the run ends the other way (all books shelved), showing the finishing time.
+// The countdown runs on CLOCK time, not real time. In VS1 the clock drifts (randomly too fast or too
+// slow, see Drift), so the time usually runs out sooner. While the player fidgets it runs at real speed
+// and slowly catches up with the real time left, which can give back time the clock raced through.
 public class DigitalClock : VSBehaviour
 {
     [Header("References")]
@@ -26,14 +29,10 @@ public class DigitalClock : VSBehaviour
     [Header("Mode")]
     [SerializeField] private ClockMode mode = ClockMode.DriftUnlessFidgeting;
 
-    [Header("Start time")]
-    [SerializeField] private int startHour = 14;
-    [SerializeField] private int startMinute = 0;
-    [SerializeField] private bool showSeconds = true;
-
-    [Header("Time limit")]
-    [Tooltip("Clock minutes after the start time when the run is over (game over). Measured on this " +
-             "clock, so in VS1 it runs out faster while the clock races. 0 = no time limit.")]
+    [Header("Countdown")]
+    [Tooltip("Length of the countdown in clock minutes; the run is over (game over) when it reaches 00:00. " +
+             "Measured on this clock, so in VS1 it runs out faster while the clock races. " +
+             "0 = no time limit (the clock then counts up from 00:00 instead).")]
     [SerializeField, Min(0f)] private float timeLimitMinutes = 10f;
 
     [Header("Drift")]
@@ -57,8 +56,9 @@ public class DigitalClock : VSBehaviour
     [Tooltip("How far the speed can be from 1 and still count as normal (stays white)")]
     [SerializeField] private float normalTolerance = 0.1f;
 
-    private float realSeconds;
-    private float shownSeconds;
+    // Seconds since the run started: in real time, and as counted by this (possibly drifting) clock.
+    private float realElapsed;
+    private float clockElapsed;
     private float currentSpeed = 1f;
     private float targetSpeed = 1f;
     private float nextSpeedChangeTime;
@@ -72,12 +72,11 @@ public class DigitalClock : VSBehaviour
 
     public bool HasTimeLimit => timeLimitMinutes > 0f;
     public bool IsTimeUp { get; private set; }
-    public float RemainingClockSeconds => HasTimeLimit ? Mathf.Max(0f, DeadlineSeconds - shownSeconds) : float.PositiveInfinity;
-    public string DeadlineText => HasTimeLimit ? FormatTime(DeadlineSeconds, false) : "";   // e.g. "12:10"
+    public float RemainingClockSeconds => HasTimeLimit ? Mathf.Max(0f, LimitSeconds - clockElapsed) : float.PositiveInfinity;
+    public string TimeLimitText => HasTimeLimit ? FormatTime(Mathf.RoundToInt(LimitSeconds)) : "";   // e.g. "10:00"
     public event Action TimeUp;
 
-    private float StartSeconds => startHour * 3600f + startMinute * 60f;
-    private float DeadlineSeconds => StartSeconds + timeLimitMinutes * 60f;
+    private float LimitSeconds => timeLimitMinutes * 60f;
 
     private void Start() => ResetTime();
 
@@ -87,10 +86,10 @@ public class DigitalClock : VSBehaviour
         ResetTime();
     }
 
-    // Back to the start time at real speed, so VS2 does not inherit VS1's drifted time.
+    // Back to the full countdown at real speed, so VS2 does not inherit VS1's drifted time.
     private void ResetTime()
     {
-        realSeconds = shownSeconds = StartSeconds;
+        realElapsed = clockElapsed = 0f;
         currentSpeed = targetSpeed = 1f;
         nextSpeedChangeTime = 0f;
         IsTimeUp = false;
@@ -99,7 +98,7 @@ public class DigitalClock : VSBehaviour
         UpdateColor();
     }
 
-    // Freezes the clock until the next run: at the deadline, or at the moment the last book was shelved.
+    // Freezes the clock until the next run: at 00:00, or at the moment the last book was shelved.
     private void Stop()
     {
         stopped = true;
@@ -120,7 +119,7 @@ public class DigitalClock : VSBehaviour
         }
 
         float dt = Time.deltaTime;
-        realSeconds += dt;
+        realElapsed += dt;
 
         bool fidgeting = FidgetTracker.Instance != null && FidgetTracker.Instance.IsFidgeting;
         bool drifting = mode == ClockMode.DriftUnlessFidgeting && !fidgeting;
@@ -137,26 +136,26 @@ public class DigitalClock : VSBehaviour
             }
 
             currentSpeed = Mathf.Lerp(currentSpeed, targetSpeed, speedSmoothing * dt);
-            shownSeconds += dt * currentSpeed;
+            clockElapsed += dt * currentSpeed;
         }
         else
         {
             targetSpeed = 1f;
             currentSpeed = Mathf.Lerp(currentSpeed, 1f, speedSmoothing * dt);
-            shownSeconds += dt;
+            clockElapsed += dt;
 
-            // Slowly pull the displayed time back to the real time
-            float diff = realSeconds - shownSeconds;
+            // Slowly pull the clock back to the real time
+            float diff = realElapsed - clockElapsed;
             float maxStep = catchUpRate * dt;
-            shownSeconds += Mathf.Clamp(diff, -maxStep, maxStep);
+            clockElapsed += Mathf.Clamp(diff, -maxStep, maxStep);
         }
 
-        if (HasTimeLimit && shownSeconds >= DeadlineSeconds)
+        if (HasTimeLimit && clockElapsed >= LimitSeconds)
         {
-            shownSeconds = DeadlineSeconds;   // show exactly the deadline, even if it raced past it this frame
+            clockElapsed = LimitSeconds;   // show exactly 00:00, even if it raced past it this frame
             IsTimeUp = true;
             Stop();
-            Debug.Log($"[DigitalClock] Time is up: the clock reached {DeadlineText}.");
+            Debug.Log("[DigitalClock] Time is up: the countdown reached 00:00.");
             TimeUp?.Invoke();
             if (gm != null) gm.NotifyTimeUp();
             return;
@@ -169,21 +168,19 @@ public class DigitalClock : VSBehaviour
     private void UpdateText(bool force)
     {
         if (display == null) return;
-        int total = Mathf.FloorToInt(shownSeconds);
-        if (!force && total == lastShownWholeSecond) return;
-        lastShownWholeSecond = total;
+        // Counting down it rounds up, so 00:00 appears only when the time is really up.
+        int seconds = HasTimeLimit ? Mathf.CeilToInt(LimitSeconds - clockElapsed) : Mathf.FloorToInt(clockElapsed);
+        if (!force && seconds == lastShownWholeSecond) return;
+        lastShownWholeSecond = seconds;
 
-        display.text = FormatTime(shownSeconds, showSeconds);
+        display.text = FormatTime(seconds);
     }
 
-    private static string FormatTime(float seconds, bool withSeconds)
+    // mm:ss, e.g. "09:58"
+    private static string FormatTime(int seconds)
     {
-        int total = Mathf.FloorToInt(seconds);
-        total = ((total % 86400) + 86400) % 86400;
-        int h = total / 3600;
-        int m = (total % 3600) / 60;
-        int s = total % 60;
-        return withSeconds ? $"{h:00}:{m:00}:{s:00}" : $"{h:00}:{m:00}";
+        seconds = Mathf.Max(0, seconds);
+        return $"{seconds / 60:00}:{seconds % 60:00}";
     }
 
     private void UpdateColor()
