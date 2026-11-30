@@ -2,8 +2,10 @@
 //
 // GameManager ends a run in two ways and raises RunFinished with the outcome:
 //   Completed - every book is on its shelf
-//   TimeUp    - the desk clock reached its deadline (clock time, so in VS1 it comes sooner)
-// This script then shows a panel in front of the player with the text for that VS and outcome.
+//   TimeUp    - the desk clock's countdown reached 00:00 (clock time, so in VS1 it comes sooner)
+// This script then shows a panel standing over the table with the text for that VS and outcome, turned
+// towards the player. (Placed in front of the player instead, it could end up inside a bookshelf.)
+// If no table is found, it falls back to appearing in front of the player.
 //
 // The panel stays where it appeared (it does not follow the head, which is more comfortable in VR) and
 // disappears when a new run starts, i.e. when the player restarts or switches VS on the wrist watch.
@@ -37,7 +39,7 @@ namespace QuietPlease
             }
         }
 
-        [Header("Texts  -  you can use {placed} {total} {deadline} {time}")]
+        [Header("Texts  -  you can use {placed} {total} {limit} {time}")]
         [SerializeField] private EndMessage vs1Completed = new EndMessage(
             "Congratulations!",
             "All {total} books are on the right shelves.\n\n" +
@@ -45,7 +47,7 @@ namespace QuietPlease
 
         [SerializeField] private EndMessage vs1TimeUp = new EndMessage(
             "Time's up!",
-            "The clock reached {deadline} with {placed} of {total} books on the shelves.\n\n" +
+            "The timer ran out with {placed} of {total} books on the shelves.\n\n" +
             "Use your watch to try again, or switch to the <b>Normal</b> VS.");
 
         [SerializeField] private EndMessage vs2Completed = new EndMessage(
@@ -55,7 +57,7 @@ namespace QuietPlease
 
         [SerializeField] private EndMessage vs2TimeUp = new EndMessage(
             "Time's up!",
-            "The clock reached {deadline} with {placed} of {total} books on the shelves.\n\n" +
+            "The timer ran out with {placed} of {total} books on the shelves.\n\n" +
             "Use your watch to try again.");
 
         [Header("Look")]
@@ -67,12 +69,21 @@ namespace QuietPlease
         [SerializeField] private Vector2 panelSize = new Vector2(0.8f, 0.45f);
         [SerializeField, Min(0f)] private float fadeInSeconds = 0.5f;
 
-        [Header("Placement (in front of the player when the run ends)")]
-        [SerializeField, Min(0.2f)] private float distance = 1.1f;
-        [Tooltip("If furniture or a wall is closer than Distance, the panel moves in front of it, but never closer than this.")]
+        [Header("Placement (standing over the table, turned towards the player)")]
+        [Tooltip("The table the message appears on. Empty = the object tagged \"Table\", or else the object named Table Name.")]
+        [SerializeField] private Transform table;
+        [SerializeField] private string tableName = "desk";
+        [Tooltip("Gap between the table top and the bottom edge of the panel, in metres.")]
+        [SerializeField, Min(0f)] private float heightAboveTable = 0.1f;
+        [Tooltip("The panel never appears closer to the player than this, in metres. Over the table it slides " +
+                 "towards the far side (staying over the table) if the player is leaning over it.")]
         [SerializeField, Min(0.2f)] private float minDistance = 0.6f;
+
+        [Header("Fallback placement (only if no table is found: in front of the player)")]
+        [SerializeField, Min(0.2f)] private float distance = 1.1f;
         [Tooltip("Metres above (+) or below (-) eye height.")]
         [SerializeField] private float heightOffset = -0.05f;
+        [Tooltip("If furniture or a wall is closer than Distance, the panel moves in front of it.")]
         [SerializeField] private LayerMask obstacleLayers = ~0;
 
         [Header("Sound (optional)")]
@@ -84,6 +95,7 @@ namespace QuietPlease
         private const float BorderWidth = 6f;
         private const float CastRadius = 0.15f;
         private const float SurfacePadding = 0.08f;
+        private const string TableTag = "Table";
 
         private GameManager subscribedTo;
         private Canvas canvas;
@@ -148,7 +160,7 @@ namespace QuietPlease
             titleText.color = accent;
             border.color = accent;
 
-            PlaceInFrontOfPlayer();
+            Place();
             canvas.gameObject.SetActive(true);
 
             if (fade != null) StopCoroutine(fade);
@@ -178,7 +190,7 @@ namespace QuietPlease
             fade = null;
         }
 
-        // {placed} {total} {deadline} {time}
+        // {placed} {total} {limit} {time}   ({limit} = the countdown length, e.g. "10:00")
         private static string Fill(string template, float runSeconds)
         {
             if (string.IsNullOrEmpty(template)) return "";
@@ -190,22 +202,84 @@ namespace QuietPlease
             return template
                 .Replace("{placed}", task != null ? task.BooksPlaced.ToString() : "?")
                 .Replace("{total}", task != null ? task.BooksTotal.ToString() : "?")
-                .Replace("{deadline}", clock != null && clock.HasTimeLimit ? clock.DeadlineText : "the deadline")
+                .Replace("{limit}", clock != null && clock.HasTimeLimit ? clock.TimeLimitText : "the time limit")
                 .Replace("{time}", $"{seconds / 60:00}:{seconds % 60:00}");
         }
 
         // ---- placement -------------------------------------------------------------------
 
-        private void PlaceInFrontOfPlayer()
+        private void Place()
         {
             Transform head = FindHead();
+            if (!PlaceOnTable(head)) PlaceInFrontOfPlayer(head);
+        }
+
+        // Centred over the table top, upright, turned towards where the player is when the run ends.
+        private bool PlaceOnTable(Transform head)
+        {
+            Transform tableTransform = FindTable();
+            if (tableTransform == null || !TryGetBounds(tableTransform, out Bounds top)) return false;
+
+            Vector3 position = new Vector3(top.center.x, top.max.y + heightAboveTable + panelSize.y * 0.5f, top.center.z);
+            if (head == null)
+            {
+                canvas.transform.position = position;
+                return true;
+            }
+
+            Vector3 away = Vector3.ProjectOnPlane(position - head.position, Vector3.up);
+            float gap = away.magnitude;
+            Vector3 direction = gap > 0.01f ? away / gap : HorizontalForward(head);
+
+            // Leaning over the table: slide the panel away from the player, but keep it over the table.
+            if (gap < minDistance)
+            {
+                position += direction * (minDistance - gap);
+                position.x = Mathf.Clamp(position.x, top.min.x, top.max.x);
+                position.z = Mathf.Clamp(position.z, top.min.z, top.max.z);
+            }
+
+            canvas.transform.SetPositionAndRotation(position, Quaternion.LookRotation(direction));
+            return true;
+        }
+
+        private Transform FindTable()
+        {
+            if (table != null) return table;
+
+            GameObject found = null;
+            try { found = GameObject.FindWithTag(TableTag); }
+            catch (UnityException) { }   // the "Table" tag is not defined in this project
+            if (found == null && !string.IsNullOrEmpty(tableName)) found = GameObject.Find(tableName);
+
+            if (found != null) table = found.transform;
+            return table;
+        }
+
+        // World-space box around the table: its visible mesh, or else its colliders.
+        private static bool TryGetBounds(Transform root, out Bounds bounds)
+        {
+            bounds = default;
+            bool found = false;
+            foreach (Renderer r in root.GetComponentsInChildren<Renderer>())
+                if (r.enabled) Encapsulate(ref bounds, ref found, r.bounds);
+            if (!found)
+                foreach (Collider c in root.GetComponentsInChildren<Collider>())
+                    if (c.enabled) Encapsulate(ref bounds, ref found, c.bounds);
+            return found;
+        }
+
+        private static void Encapsulate(ref Bounds bounds, ref bool found, Bounds more)
+        {
+            if (found) bounds.Encapsulate(more);
+            else { bounds = more; found = true; }
+        }
+
+        private void PlaceInFrontOfPlayer(Transform head)
+        {
             if (head == null) return;   // keep the last position
 
-            // Horizontal gaze direction, so the panel is upright even if the player looks down at a shelf.
-            Vector3 forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
-            if (forward.sqrMagnitude < 0.0001f)   // looking straight down or up
-                forward = Vector3.ProjectOnPlane(head.forward.y < 0f ? head.up : -head.up, Vector3.up);
-            forward.Normalize();
+            Vector3 forward = HorizontalForward(head);
 
             float d = distance;
             if (Physics.SphereCast(head.position, CastRadius, forward, out RaycastHit hit, distance,
@@ -216,6 +290,15 @@ namespace QuietPlease
 
             Vector3 position = head.position + forward * d + Vector3.up * heightOffset;
             canvas.transform.SetPositionAndRotation(position, Quaternion.LookRotation(forward));
+        }
+
+        // Horizontal gaze direction, so the panel is upright even if the player looks down or up.
+        private static Vector3 HorizontalForward(Transform head)
+        {
+            Vector3 forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+            if (forward.sqrMagnitude < 0.0001f)   // looking straight down or up
+                forward = Vector3.ProjectOnPlane(head.forward.y < 0f ? head.up : -head.up, Vector3.up);
+            return forward.normalized;
         }
 
         private static Transform FindHead()
