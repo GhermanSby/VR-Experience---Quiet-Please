@@ -112,10 +112,15 @@ public class DigitalClock : VSBehaviour
         if (stopped) return;
 
         GameManager gm = GameManager.Instance;
-        if (gm != null && gm.Current != null && !gm.IsPlaying)
+        if (gm != null && gm.Current != null)
         {
-            Stop();   // the run ended another way (all books shelved)
-            return;
+            if (gm.IsIntro) return;   // waiting for the player: no counting, but not stopped
+
+            if (!gm.IsPlaying)
+            {
+                Stop();               // the run ended another way (all books shelved)
+                return;
+            }
         }
 
         float dt = Time.deltaTime;

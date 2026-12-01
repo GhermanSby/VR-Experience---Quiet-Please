@@ -46,6 +46,25 @@ namespace QuietPlease
                  "These settings are shared by both VSs.")]
         public HandMapping handMapping = new HandMapping();
 
+        [Header("Intro (instructions before the clock starts)")]
+        [Tooltip("2D AudioSource that plays the voiceover (spatial blend 0).")]
+        public AudioSource introAudio;
+        [Tooltip("The trigger is ignored for this long, so an accidental press can't skip the intro instantly.")]
+        [Min(0f)] public float minIntroSeconds = 0.5f;
+        [Tooltip("Voiceover 'To play, press the trigger', played after the instructions")]
+        public AudioClip pressTriggerPrompt;
+        [Tooltip("Repeat the prompt every N seconds while waiting for the trigger. 0 = play it once.")]
+        [Min(0f)] public float promptRepeatSeconds = 12f;
+        [Tooltip("On: pressing the trigger during the instructions starts the game immediately. " +
+                 "Off: it only skips to the 'press trigger' prompt, and a second press starts the game.")]
+        public bool skipStartsGameDirectly = false;
+
+        public event Action<VSProfile> IntroStarted;
+        public event Action IntroFinished;
+        public bool IsIntro => Phase == Phase.Intro;
+
+        Coroutine introRoutine;     
+
         public VSProfile Current { get; private set; }
         public Phase Phase { get; private set; } = Phase.Intro;
         public Attention Attention { get; private set; } = Attention.Focused;
@@ -78,6 +97,7 @@ namespace QuietPlease
             StartVS(vs1);
             StartCoroutine(InstallHandMappingNextFrame());
         }
+        
 
         // The end-of-run message. To edit its texts in the Inspector, add a GameOverScreen to any object
         // in the scene; if there is none, a default one is added here.
@@ -138,10 +158,95 @@ namespace QuietPlease
             if (playerRig && playerStart) playerRig.SetPositionAndRotation(playerStart.position, playerStart.rotation);
             lastTaskActivity = Time.time;
             SetAttention(Attention.Focused);
-            Phase = Phase.Playing;
-            VSChanged?.Invoke(Current);   // TaskManager and every VSBehaviour react to this
-            Debug.Log($"[GameManager] Started {Current.displayName}");
+
+            Phase = Phase.Intro;           // the clock and the run time stay frozen until EndIntro()
+            VSChanged?.Invoke(Current);    // TaskManager, clock etc. reset here
+
+            if (introRoutine != null) StopCoroutine(introRoutine);
+            introRoutine = StartCoroutine(IntroRoutine(Current));
+            Debug.Log($"[GameManager] Started {Current.displayName} (intro)");
         }
+
+
+        IEnumerator IntroRoutine(VSProfile profile)
+        {
+            Debug.Log($"[Intro] started. audio={(introAudio != null)}, clip={(profile.introVoiceover != null)}, prompt={(pressTriggerPrompt != null)}");
+            IntroStarted?.Invoke(profile);
+
+            // Stage 1: instructions (the trigger skips them)
+            float length = 0f;
+            if (introAudio != null)
+            {
+                introAudio.Stop();
+                if (profile.introVoiceover != null)
+                {
+                    introAudio.clip = profile.introVoiceover;
+                    introAudio.Play();
+                    length = profile.introVoiceover.length;
+                }
+            }
+
+            float start = Time.unscaledTime;
+            bool skipped = false;
+            yield return null; // give Play() a frame to start
+
+            while (true)
+            {
+                float t = Time.unscaledTime - start;
+
+                // finished = the clip is not playing and has rewound to 0 (a paused clip keeps its time > 0)
+                bool audioDone = introAudio != null && length > 0f &&
+                                 !introAudio.isPlaying && introAudio.time == 0f;
+
+                skipped = t >= minIntroSeconds && TriggerPressed();
+                if (audioDone || skipped) break;
+                yield return null;
+            }
+
+            Debug.Log("[Intro] stage 1 finished");
+
+            if (skipped && skipStartsGameDirectly)
+            {
+                EndIntro();
+                yield break;
+            }
+
+            // Stage 2: "To play, press the trigger" (waits for the trigger, no timeout)
+            if (introAudio != null) introAudio.Stop();
+            yield return null; // the press that skipped stage 1 must not count again
+
+            float nextPrompt = 0f;
+            while (true)
+            {
+                if (introAudio != null && pressTriggerPrompt != null && Time.unscaledTime >= nextPrompt)
+                {
+                    introAudio.clip = pressTriggerPrompt;
+                    introAudio.Play();
+                    nextPrompt = promptRepeatSeconds > 0f
+                        ? Time.unscaledTime + pressTriggerPrompt.length + promptRepeatSeconds
+                        : float.PositiveInfinity;
+                }
+
+                if (TriggerPressed()) break;
+                yield return null;
+            }
+
+            EndIntro();
+        }
+
+        void EndIntro()
+        {
+            Debug.Log("[Intro] EndIntro, game starts");
+            introRoutine = null;
+            if (introAudio != null) introAudio.Stop();
+            lastTaskActivity = Time.time;   // the attention timer starts now, not at the beginning of the intro
+            Phase = Phase.Playing;
+            IntroFinished?.Invoke();
+        }
+
+        static bool TriggerPressed() =>
+            OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger, OVRInput.Controller.RTouch) ||
+            OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger, OVRInput.Controller.LTouch);
 
         // Game over: the run stops (run time, attention, shelving, pop-ups, clock) until StartVS is called again.
         void FinishRun(RunOutcome outcome)

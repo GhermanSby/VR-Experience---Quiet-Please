@@ -20,10 +20,11 @@ MonoBehaviour:
   driftSpeed: 0.15
   extraSources: 1
   duckOnBookPickup: 0
+  introVoiceover: {fileID: 8300000, guid: 85265f174dc5af84296f25c1b853d894, type: 3}
   handOvershoot: 1
-  handStiffness: 150
-  handDamping: 0.35
-  handIntensity: 2
+  handStiffness: 100
+  handDamping: 0.32
+  handIntensity: 2.5
   grabAnything: 1
   racingClock: 1
   driftTimeScale: 4

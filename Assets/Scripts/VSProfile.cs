@@ -23,6 +23,9 @@ namespace QuietPlease
         public bool extraSources = true;                    // VS1-only sounds play
         public bool duckOnBookPickup = false;               // VS2: other sounds soften briefly when a book is picked up
 
+        [Header("Intro")]
+        public AudioClip introVoiceover;
+
         [Header("Virtual hands (hand mapping)  -  run by GameManager's HandMapping")]
         [Tooltip("On: the virtual hands follow the real ones through a spring (lag, then overshoot). Off: exactly 1:1.")]
         public bool handOvershoot = true;                   // overshoot + inertia

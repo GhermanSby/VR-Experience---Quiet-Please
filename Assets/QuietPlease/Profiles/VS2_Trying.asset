@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e07a380fb865d7447bc06d43d8c77e0d, type: 3}
   m_Name: VS2_Trying
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   type: 1
   displayName: "VS2 \xB7 Trying"
   ambientVolume: 0.5
@@ -20,9 +20,11 @@ MonoBehaviour:
   driftSpeed: 0.15
   extraSources: 0
   duckOnBookPickup: 1
+  introVoiceover: {fileID: 8300000, guid: 3374b5701f0456046ab981b0a3c878a9, type: 3}
   handOvershoot: 0
   handStiffness: 60
   handDamping: 1
+  handIntensity: 1
   grabAnything: 0
   racingClock: 0
   driftTimeScale: 1
