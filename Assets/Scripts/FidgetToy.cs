@@ -1,3 +1,4 @@
+using QuietPlease;
 using UnityEngine;
 
 public class FidgetToy : MonoBehaviour
@@ -17,6 +18,11 @@ public class FidgetToy : MonoBehaviour
 
     private bool isHeld;
 
+    private Rigidbody body;
+    private Vector3 startPosition;
+    private Quaternion startRotation;
+    private bool subscribed;
+
     private void Awake()
     {
         if (toyRenderer == null) toyRenderer = GetComponentInChildren<Renderer>();
@@ -25,6 +31,10 @@ public class FidgetToy : MonoBehaviour
         // URP/Lit uses _BaseColor, Standard uses _Color
         colorProp = mat.HasProperty("_BaseColor") ? Shader.PropertyToID("_BaseColor") : Shader.PropertyToID("_Color");
         baseColor = mat.GetColor(colorProp);
+
+        body = GetComponent<Rigidbody>();
+        startPosition = transform.position;
+        startRotation = transform.rotation;
     }
 
     // Hook to the wrapper's When Select() / When Unselect()
@@ -56,5 +66,47 @@ public class FidgetToy : MonoBehaviour
 
         flashTimer = fadeBackTime;
         mat.SetColor(colorProp, activeColor);
+    }
+    private void OnEnable()
+    {
+        Subscribe();
+        ResetToStart(); // also resets when the VS switcher re-activates the toy
+    }
+
+    private void Start() => Subscribe(); // fallback if the GameManager did not exist yet in OnEnable
+
+    private void OnDisable()
+    {
+        if (subscribed && GameManager.Instance != null)
+            GameManager.Instance.VSChanged -= OnVSChanged;
+        subscribed = false;
+    }
+
+    private void Subscribe()
+    {
+        if (subscribed || GameManager.Instance == null) return;
+        GameManager.Instance.VSChanged += OnVSChanged;
+        subscribed = true;
+    }
+
+    private void OnVSChanged(VSProfile profile) => ResetToStart();
+
+    public void ResetToStart()
+    {
+        isHeld = false;
+        flashTimer = 0f;
+        if (mat != null) mat.SetColor(colorProp, baseColor);
+
+        if (body != null)
+        {
+#if UNITY_6000_0_OR_NEWER
+            body.linearVelocity = Vector3.zero;
+#else
+        body.velocity = Vector3.zero;
+#endif
+            body.angularVelocity = Vector3.zero;
+        }
+
+        transform.SetPositionAndRotation(startPosition, startRotation);
     }
 }
